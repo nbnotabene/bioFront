@@ -69,12 +69,17 @@ app/
     index.vue                 # homepage: film grid (PrimeVue DataView)
     arr/[id].vue                # single film/screening page (id = arr_nr)
     pages/[slug].vue              # info page, slug = fname without .html
-  plugins/sw.client.ts        # registers /sw.js service worker, client-only
+  plugins/sw.client.ts        # registers /sw.js, update check on resume, reload on new worker
+  utils/serviceWorker.ts      # checkForAppUpdate()
   assets/css/                 # tailwind.css (entrypoint) + base-styles.css + bio.css (ported v1 theme)
 test/setup.ts                # stubs Nuxt auto-imports (ref/computed/useRoute/useBiofilm/NuxtLink/...) for unit tests
 ```
 
 Tests live in `__tests__/` next to the code they cover, run with Vitest + `@vue/test-utils` (happy-dom). None hit the real biofilm — pages get a stubbed `useBiofilm()` (`test/setup.ts`, per-test mocks), and `useBiofilm.test.ts` stubs `$fetch`; which stands in for Nuxt's auto-import and component-auto-registration machinery (a full Nuxt runtime isn't booted for tests).
+
+### Service worker / installed app (PWA)
+
+`public/sw.js` caches the app shell and JS per build: `nuxt.config.ts` (nitro `close` hook) replaces `__BUILD_ID__` with Nuxt's build id at generate time, so every deploy ships a byte-different `sw.js`. Only then does the browser install a new worker, whose `activate` drops the previous build's cache. The biofilm API cache (`biofront-api-v3`) and the image cache are kept across builds. An installed app is resumed rather than navigated, so `app/plugins/sw.client.ts` also checks for a new `sw.js` on `visibilitychange`, and the pages check when loading data fails (`checkForAppUpdate` in `app/utils/serviceWorker.ts`). When a new worker takes over a page an older one controlled, the page reloads once. Don't hand-bump cache names, and keep the placeholder in `public/sw.js`. `e2e/sw-update.e2e.ts` covers this against a copy of `.output/public`.
 
 ### Explicitly not used
 

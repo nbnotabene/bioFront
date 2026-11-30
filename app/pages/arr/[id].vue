@@ -135,6 +135,7 @@ import ProgressSpinner from 'primevue/progressspinner'
 import FilmExtraIcons from '~/components/FilmExtraIcons.vue'
 import type { Filmakt } from '~/composables/useBiofilm'
 import { sameFilm } from '~/composables/useFilmGroups'
+import { checkForAppUpdate } from '~/utils/serviceWorker'
 
 const route = useRoute()
 const { loadFilmakt } = useBiofilm()
@@ -196,6 +197,7 @@ async function fetchData (arrId: string) {
     }
   } catch {
     data.value = null
+    checkForAppUpdate() // stale installed app? see utils/serviceWorker.ts
   } finally {
     loading.value = false
   }

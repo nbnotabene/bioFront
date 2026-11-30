@@ -1,4 +1,9 @@
-const CACHE_NAME = 'biofront-v3';
+// Replaced with Nuxt's build id at `nuxi generate` (see nuxt.config.ts), so every deploy ships a
+// byte-different sw.js: the browser installs it, and `activate` drops the previous build's
+// app-shell/JS cache. (In `nuxt dev` the placeholder stays, which works too.)
+const BUILD_ID = '__BUILD_ID__';
+const CACHE_NAME = `biofront-${BUILD_ID}`;
+// Not per build: an offline relaunch right after an update can still show the last programme.
 const API_CACHE_NAME = 'biofront-api-v3';
 const NETWORK_TIMEOUT_MS = 8000;
 const IMAGE_CACHE_NAME = 'biofront-images-v1';

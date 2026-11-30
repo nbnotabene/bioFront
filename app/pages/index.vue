@@ -25,6 +25,7 @@ import DataView from 'primevue/dataview'
 import ProgressSpinner from 'primevue/progressspinner'
 import { groupFilmakt, type FilmGroup } from '~/composables/useFilmGroups'
 import { useDailyRefresh } from '~/composables/useDailyRefresh'
+import { checkForAppUpdate } from '~/utils/serviceWorker'
 
 const { loadFilmakt } = useBiofilm()
 
@@ -46,6 +47,9 @@ async function load () {
     markLoaded()
   } catch {
     error.value = true
+    // A stale installed app (old build/cache) can be the cause: look for a new version, which
+    // reloads the page if there is one.
+    checkForAppUpdate()
   } finally {
     pending.value = false
   }

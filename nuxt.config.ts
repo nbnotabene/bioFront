@@ -89,7 +89,8 @@ export default defineNuxtConfig({
 	},
 	hooks: {
 		// Add a human-readable build time (Danish time) to /_nuxt/builds/latest.json, e.g.
-		// "built": "2026-11-24 14:56:20 CET". Nuxt's outdated-build check only reads `id`.
+		// "built": "2026-11-24 14:56:20 CET" (Nuxt's outdated-build check only reads `id`),
+		// and stamp the build id into sw.js.
 		'nitro:init' (nitro) {
 			nitro.hooks.hook('close', async () => {
 				const file = join(nitro.options.output.publicDir, '_nuxt/builds/latest.json')
@@ -102,8 +103,11 @@ export default defineNuxtConfig({
 						timeZoneName: 'short',
 					}).format(new Date(manifest.timestamp))
 					await writeFile(file, JSON.stringify(manifest))
+					// Stamp the build id into the service worker (see BUILD_ID in public/sw.js)
+					const sw = join(nitro.options.output.publicDir, 'sw.js')
+					await writeFile(sw, (await readFile(sw, 'utf8')).replace('__BUILD_ID__', manifest.id))
 				} catch (error) {
-					console.warn('Could not add build time to latest.json:', error)
+					console.warn('Could not add build time to latest.json / build id to sw.js:', error)
 				}
 			})
 		},

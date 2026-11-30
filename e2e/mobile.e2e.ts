@@ -118,4 +118,11 @@ test.describe('installed app (PWA)', () => {
     await expect.poll(() => refetched, { timeout: 15_000 }).toBe(true)
     await expect(page.locator('.film-card').first()).toBeVisible()
   })
+
+  test('each build ships its own service worker (build id stamped into sw.js)', async ({ request }) => {
+    const { id } = await (await request.get('/_nuxt/builds/latest.json')).json()
+    const sw = await (await request.get('/sw.js')).text()
+    expect(sw).not.toContain('__BUILD_ID__')
+    expect(sw).toContain(`const BUILD_ID = '${id}'`)
+  })
 })

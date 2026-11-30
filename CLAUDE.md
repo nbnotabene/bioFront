@@ -15,6 +15,8 @@ npm install
 npm run dev          # dev server at http://192.168.1.71:3000 (fixed host/port in nuxt.config.ts)
 npm test             # vitest run (all tests)
 npx vitest run app/composables/__tests__/useFilmGroups.test.ts   # single test file
+npm run test:e2e     # Playwright, phone emulation + installed-app (PWA) paths, against https://local.svanekebio.dk
+E2E_BASE_URL=https://svanekebio.dk npm run test:e2e   # same tests against prod
 npx nuxi generate     # static build -> .output/public (also symlinked as ./dist)
 npx serve .output/public   # serve the static build locally
 ```

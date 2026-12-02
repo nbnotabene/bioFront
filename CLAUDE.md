@@ -36,7 +36,7 @@ Info pages are looked up by `fname` slug (e.g. `omBio.html` → route `/pages/om
 
 `nuxt.config.ts` has a `nitro:config` hook that fetches `/pages` and `/filmakt` from biofilm at **build time** (always from an absolute URL: `BIOFILM_PRERENDER_BASE` or the default, regardless of the browser's `apiBase`) to populate `nitro.prerender.routes` (so `/arr/{arr_nr}` and `/pages/{slug}` routes exist as static files after `nuxi generate`), independent of the client-side runtime fetching described above. If biofilm is unreachable during a build, this fails soft (`failOnError: false`, try/catch with a warning) rather than failing the build.
 
-Browsers must not fetch from `tools.nbinfo.eu` directly: on the server's LAN it resolves to a private IP (split-horizon DNS), and Chrome's Local Network Access check then blocks the request from the public site ("Kunne ikke hente programmet"; a cached programme can mask it). So prod depends on the `local.svanekebio.dk` vhost. The maillist sign-up (`useMaillist.ts`) still posts to `tools.nbinfo.eu/email` and has that problem on the LAN.
+Browsers must not fetch from `tools.nbinfo.eu` directly: on the server's LAN it resolves to a private IP (split-horizon DNS), and Chrome's Local Network Access check then blocks the request from the public site ("Kunne ikke hente programmet"; a cached programme can mask it). So prod depends on the `local.svanekebio.dk` vhost. The maillist sign-up (`useMaillist.ts`) likewise uses `https://local.svanekebio.dk/email`, where `nginx/biofront-email-proxy.conf` exposes only the two open sign-up endpoints.
 
 ### Film grouping by `ainfo_nr` / title fallback
 

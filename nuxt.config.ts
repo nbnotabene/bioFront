@@ -59,7 +59,8 @@ export default defineNuxtConfig({
 			},
 			email: {
 				// toolsapi's email service: maillist sign-up (/nyhedsbrev, /tilmeld/{id}). Override: NUXT_PUBLIC_EMAIL_API_BASE
-				apiBase: 'https://tools.nbinfo.eu/email'
+				// Through local.svanekebio.dk for the same reason as BIOFILM_API_BASE (nginx/biofront-email-proxy.conf)
+				apiBase: 'https://local.svanekebio.dk/email'
 			}
 		}
 	},

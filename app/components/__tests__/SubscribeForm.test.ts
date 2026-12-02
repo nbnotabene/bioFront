@@ -23,7 +23,7 @@ describe('SubscribeForm', () => {
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
-    expect(fetchMock).toHaveBeenLastCalledWith('https://tools.nbinfo.eu/email/maillist/1/subscribe',
+    expect(fetchMock).toHaveBeenLastCalledWith('https://local.svanekebio.dk/email/maillist/1/subscribe',
       { method: 'POST', body: { email: 'ny@x.dk', website: '' } })
     expect(wrapper.text()).toContain('Tjek din mail')
     expect(wrapper.text()).toContain('ny@x.dk')

@@ -15,11 +15,8 @@ import { defineConfig, devices } from '@playwright/test'
 // structure, not on specific films.
 const baseURL = process.env.E2E_BASE_URL || 'https://local.svanekebio.dk'
 
-// On this server /etc/hosts maps tools.nbinfo.eu to 127.0.0.1, and Chromium's local-network
-// checks then block a public page -> loopback request as a false CORS failure.
-const chromiumArgs = [
-  '--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessSendPreflights,PrivateNetworkAccessRespectPreflightResults,BlockInsecurePrivateNetworkRequests',
-]
+// Chromium's Local Network Access checks stay ON: on the server's LAN, tools.nbinfo.eu is a private address,
+// and a site that fetches data from it fails for Chrome users there. Disabling the checks once hid that bug.
 
 // WebKit (iPhone) needs its system libs; skip it where it can't start unless asked for explicitly.
 const webkitWanted = process.env.E2E_WEBKIT === '1' || (process.env.E2E_WEBKIT !== '0' && existsSync('/usr/lib/x86_64-linux-gnu/libavif.so.16'))
@@ -36,8 +33,8 @@ export default defineConfig({
     serviceWorkers: 'allow',
   },
   projects: [
-    { name: 'android', use: { ...devices['Pixel 7'], launchOptions: { args: chromiumArgs } } },
+    { name: 'android', use: { ...devices['Pixel 7'] } },
     ...(webkitWanted ? [{ name: 'iphone', use: { ...devices['iPhone 14'] } }] : []),
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], launchOptions: { args: chromiumArgs } } },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
   ],
 })

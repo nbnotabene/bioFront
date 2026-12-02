@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-bioFront is the frontend for https://svanekebio.dk (Svaneke Bio, a cinema). It's a Nuxt 4 + Vue 3 (Composition API) + PrimeVue + Tailwind SPA that is **statically generated** (`npx nuxi generate`) but fetches all its data **client-side at runtime** from toolsapi's **biofilm** service (`https://tools.nbinfo.eu/biofilm`, source at `/home/nb/www/toolsapi/services/biofilm`; it replaced the older `nbapi`). Nothing dynamic is baked into the build — the same static build artifact is deployed to both the dev and prod sites (see `deploy.md`).
+bioFront is the frontend for https://svanekebio.dk (Svaneke Bio, a cinema). It's a Nuxt 4 + Vue 3 (Composition API) + PrimeVue + Tailwind SPA that is **statically generated** (`npx nuxi generate`) but fetches all its data **client-side at runtime** from toolsapi's **biofilm** service (browsers use `https://local.svanekebio.dk/biofilm`, a GET-only proxy behind Cloudflare to `https://tools.nbinfo.eu/biofilm`; source at `/home/nb/www/toolsapi/services/biofilm`; it replaced the older `nbapi`). Nothing dynamic is baked into the build — the same static build artifact is deployed to both the dev and prod sites (see `deploy.md`).
 
 This is a rewrite/port of an older Jinja-based site (`/home/nb/www/kultlib`) — the CSS classes, component structure, and visual design intentionally match that original (`/home/nb/www/kultlib/webroot/css/*.css` and a prior Vue+Vite prototype at `/home/nb/www/kultlib/frontend/vue/`).
 
@@ -35,6 +35,8 @@ There is no CMS/content layer in this repo. All film and info-page data comes fr
 Info pages are looked up by `fname` slug (e.g. `omBio.html` → route `/pages/omBio`), not by numeric id — `GET /pages/{id}` and `GET /filmakt/{arr_nr}` exist in the API but aren't used.
 
 `nuxt.config.ts` has a `nitro:config` hook that fetches `/pages` and `/filmakt` from biofilm at **build time** (always from an absolute URL: `BIOFILM_PRERENDER_BASE` or the default, regardless of the browser's `apiBase`) to populate `nitro.prerender.routes` (so `/arr/{arr_nr}` and `/pages/{slug}` routes exist as static files after `nuxi generate`), independent of the client-side runtime fetching described above. If biofilm is unreachable during a build, this fails soft (`failOnError: false`, try/catch with a warning) rather than failing the build.
+
+Browsers must not fetch from `tools.nbinfo.eu` directly: on the server's LAN it resolves to a private IP (split-horizon DNS), and Chrome's Local Network Access check then blocks the request from the public site ("Kunne ikke hente programmet"; a cached programme can mask it). So prod depends on the `local.svanekebio.dk` vhost. The maillist sign-up (`useMaillist.ts`) still posts to `tools.nbinfo.eu/email` and has that problem on the LAN.
 
 ### Film grouping by `ainfo_nr` / title fallback
 

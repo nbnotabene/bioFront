@@ -2,8 +2,13 @@ import process from 'node:process'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-// toolsapi's biofilm service: all film/info-page data (fetched client-side, read-only)
-const BIOFILM_API_BASE = 'https://tools.nbinfo.eu/biofilm'
+// toolsapi's biofilm service: all film/info-page data (read-only).
+// Browsers go through the GET-only proxy behind Cloudflare, so the address is public on every network.
+// Not tools.nbinfo.eu: on the server's own LAN it resolves to 192.168.1.71 (split-horizon DNS), and Chrome
+// blocks a public site's requests to private addresses (Local Network Access) -> "Kunne ikke hente programmet".
+const BIOFILM_API_BASE = 'https://local.svanekebio.dk/biofilm'
+// The build fetches its route list directly (not a browser, so no such check)
+const BIOFILM_BUILD_BASE = 'https://tools.nbinfo.eu/biofilm'
 import Aura from '@primeuix/themes/aura'
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
@@ -20,7 +25,7 @@ export default defineNuxtConfig({
 				{ rel: 'icon', href: '/favicon.ico', type: 'image/x-icon' },
 				{ rel: 'manifest', href: '/manifest.webmanifest' },
 				// Film data is fetched client-side from biofilm; warm up DNS+TLS while the JS loads
-				{ rel: 'preconnect', href: 'https://tools.nbinfo.eu', crossorigin: '' },
+				{ rel: 'preconnect', href: new URL(BIOFILM_API_BASE).origin, crossorigin: '' },
 				{ rel: 'stylesheet', href: 'https://fonts.googleapis.com/icon?family=Material+Icons' }
 			]
 		}
@@ -113,7 +118,7 @@ export default defineNuxtConfig({
 		},
 		async 'nitro:config' (nitroConfig) {
 			// Always an absolute URL reachable from the build machine, independent of the browser's apiBase
-			const apiBase = process.env.BIOFILM_PRERENDER_BASE || BIOFILM_API_BASE
+			const apiBase = process.env.BIOFILM_PRERENDER_BASE || BIOFILM_BUILD_BASE
 
 			nitroConfig.prerender ||= {}
 			nitroConfig.prerender.routes ||= []

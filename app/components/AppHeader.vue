@@ -10,20 +10,20 @@
         <a v-if="showInstall" href="#" id="install-app" @click.prevent="installApp">
           <span>
             Hent Svaneke Bio som app
-            <i class="material-icons" style="font-size:38px;vertical-align:bottom" aria-hidden="true">install_mobile</i>
+            <i class="material-icons" aria-hidden="true">install_mobile</i>
           </span>
         </a>
         <NuxtLink to="/pages/medlem" @click="closeNav">
           <span>
             Bliv medlem og få fordele!
-            <img width="38" height="38" style="vertical-align:bottom" title="Bliv medlem"
+            <img width="38" height="38" title="Bliv medlem"
               src="/img/megafon.png" class="infologos" />
           </span>
         </NuxtLink>
         <a target="_new" href="https://www.kultunaut.dk">
           <span>
             Kultunaut
-            <img width="38" height="38" style="vertical-align:bottom" title="Kultunaut Local"
+            <img width="38" height="38" title="Kultunaut Local"
               src="/img/kultunaut.png" class="infologos" />
             (Arrangements-database)
           </span>
@@ -31,7 +31,7 @@
         <a target="_new" href="https://www.facebook.com/Svaneke-Bio-1965202630369128/">
           <span>
             Facebook
-            <img width="38" height="38" style="vertical-align:bottom" alt="Svaneke Bio på Facebook"
+            <img width="38" height="38" alt="Svaneke Bio på Facebook"
               src="/img/facebook.png" class="infologos" />
           </span>
         </a>

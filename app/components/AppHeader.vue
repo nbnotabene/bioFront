@@ -49,7 +49,8 @@
           @click="openNav" class="material-icons">menu</i>
       </div>
     </nav>
-    <InstallAppHelp v-if="installHelpOpen" :platform="platform" @close="installHelpOpen = false" />
+    <InstallAppHelp v-if="installHelpOpen" :platform="platform" :can-prompt="canPrompt"
+      @install="installFromHelp" @close="installHelpOpen = false" />
   </header>
 </template>
 
@@ -62,7 +63,7 @@ const navOpen = ref(false)
 // "Hent som app": the browser's own install dialog where there is one, else how to do it by hand.
 // Shown only after mount (the page is prerendered, and only the browser knows if it's installed),
 // and not in the installed app itself.
-const { installed, platform, promptInstall } = useInstallApp()
+const { installed, canPrompt, platform, promptInstall } = useInstallApp()
 const mounted = ref(false)
 const showInstall = computed(() => mounted.value && !installed.value)
 const installHelpOpen = ref(false)
@@ -70,6 +71,28 @@ const installHelpOpen = ref(false)
 async function installApp () {
   closeNav()
   if (!(await promptInstall())) installHelpOpen.value = true
+}
+
+// The help box's "Installér" button (a click, which the browser's install dialog needs)
+async function installFromHelp () {
+  installHelpOpen.value = false
+  if (!(await promptInstall())) installHelpOpen.value = true
+}
+
+// A link to any page with ?install (e.g. https://svanekebio.dk/?install, for newsletters and
+// Facebook) opens the help box at once: browsers open their install dialog only on a click, so
+// the box offers an "Installér" button where the browser has offered installing, else how-to.
+// The parameter is dropped from the address, so a reload or a shared link doesn't reopen it.
+// Checked once the app is ready: while a prerendered page hydrates, Nuxt briefly sets the address
+// to the bare path, so neither the route nor the address has the query when this mounts.
+const router = useRouter()
+
+function openInstallFromLink () {
+  const route = router.currentRoute.value
+  if (!('install' in route.query)) return
+  const { install, ...query } = route.query
+  router.replace({ path: route.path, query, hash: route.hash })
+  if (!installed.value) installHelpOpen.value = true
 }
 
 function openNav () { navOpen.value = true }
@@ -81,6 +104,7 @@ function onKeydown (e: KeyboardEvent) {
 
 onMounted(() => {
   mounted.value = true
+  onNuxtReady(openInstallFromLink)
   document.addEventListener('keydown', onKeydown)
 })
 onUnmounted(() => document.removeEventListener('keydown', onKeydown))

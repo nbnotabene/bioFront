@@ -21,6 +21,7 @@ const NuxtLinkStub = defineComponent({
 ;(globalThis as any).NuxtLink = NuxtLinkStub
 
 ;(globalThis as any).useRoute = vi.fn(() => ({ params: {} }))
+;(globalThis as any).onNuxtReady = (callback: () => void) => callback()
 ;(globalThis as any).useRuntimeConfig = vi.fn(() => ({
   public: { biofilm: { apiBase: 'https://tools.nbinfo.eu/biofilm' } },
 }))

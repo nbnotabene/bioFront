@@ -1,11 +1,19 @@
 <template>
-  <!-- How to install the site as an app by hand, where the browser has no install dialog to open -->
+  <!-- "Hent Svaneke Bio som app": an "Installér" button where the browser offers installing, else how to do it by hand -->
   <div class="install-help-backdrop" @click.self="emit('close')">
     <div class="install-help" role="dialog" aria-modal="true" aria-labelledby="install-help-title">
       <button type="button" class="install-help-close" aria-label="Luk" @click="emit('close')">&times;</button>
       <h2 id="install-help-title">Hent Svaneke Bio som app</h2>
 
-      <template v-if="platform === 'ios'">
+      <template v-if="canPrompt">
+        <p>Få Svaneke Bio som app på din {{ platform === 'desktop' ? 'computer' : 'telefon' }}:
+          programmet åbner med ét tryk, også uden at gå via browseren.</p>
+        <button type="button" class="install-help-ok install-help-install" @click="emit('install')">
+          <i class="material-icons" aria-hidden="true">install_mobile</i> Installér
+        </button>
+      </template>
+
+      <template v-else-if="platform === 'ios'">
         <p>På iPhone og iPad lægger du Svaneke Bio på hjemmeskærmen sådan her:</p>
         <ol>
           <li>
@@ -38,7 +46,7 @@
         </ul>
       </template>
 
-      <button type="button" class="install-help-ok" @click="emit('close')">OK</button>
+      <button v-if="!canPrompt" type="button" class="install-help-ok" @click="emit('close')">OK</button>
     </div>
   </div>
 </template>
@@ -46,8 +54,9 @@
 <script setup lang="ts">
 import type { InstallPlatform } from '~/composables/useInstallApp'
 
-defineProps<{ platform: InstallPlatform }>()
-const emit = defineEmits<{ close: [] }>()
+// canPrompt: the browser has offered installing, so its install dialog is one click away
+defineProps<{ platform: InstallPlatform, canPrompt?: boolean }>()
+const emit = defineEmits<{ close: [], install: [] }>()
 
 function onKeydown (e: KeyboardEvent) {
   if (e.key === 'Escape') emit('close')
@@ -114,6 +123,10 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
   border: 0;
   cursor: pointer;
   color: #555;
+}
+
+.install-help-install .material-icons {
+  color: #000;
 }
 
 .install-help-ok {

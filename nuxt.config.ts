@@ -27,6 +27,11 @@ export default defineNuxtConfig({
 				// Film data is fetched client-side from biofilm; warm up DNS+TLS while the JS loads
 				{ rel: 'preconnect', href: new URL(BIOFILM_API_BASE).origin, crossorigin: '' },
 				{ rel: 'stylesheet', href: 'https://fonts.googleapis.com/icon?family=Material+Icons' }
+			],
+			script: [
+				// Keep the browser's install offer if it comes before the app has started: the menu's
+				// "Hent Svaneke Bio som app" opens it later (composables/useInstallApp.ts)
+				{ innerHTML: "addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__installPrompt=e})" }
 			]
 		}
 	},

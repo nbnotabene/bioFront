@@ -20,6 +20,13 @@ describe('InstallAppHelp', () => {
     expect(text).toContain('Firefox')
   })
 
+  it('offers an "Installér" button instead when the browser has offered installing', async () => {
+    const wrapper = mount(InstallAppHelp, { props: { platform: 'ios', canPrompt: true } })
+    expect(wrapper.text()).not.toContain('Føj til hjemmeskærm')
+    await wrapper.find('.install-help-install').trigger('click')
+    expect(wrapper.emitted('install')).toHaveLength(1)
+  })
+
   it('closes on OK, the backdrop and Escape', async () => {
     const wrapper = mount(InstallAppHelp, { props: { platform: 'ios' }, attachTo: document.body })
     await wrapper.find('.install-help-ok').trigger('click')

@@ -5,8 +5,9 @@
 // clicked, which opens the browser's own install dialog. Safari (iOS, iPadOS, macOS) and Firefox
 // have no such API, so there the menu item shows how to do it by hand (InstallAppHelp.vue).
 //
-// beforeinstallprompt can fire before any component is mounted, so plugins/install.client.ts
-// starts listening at app start, and the state lives at module level.
+// beforeinstallprompt can fire before the app has started: an inline script in the page head
+// (nuxt.config.ts) keeps it as window.__installPrompt, plugins/install.client.ts takes it over
+// and listens from then on, and the state lives at module level.
 
 import { computed, ref, shallowRef } from 'vue'
 
@@ -40,6 +41,11 @@ export function listenForInstallPrompt (): void {
   if (listening || typeof window === 'undefined') return
   listening = true
   installed.value = isStandalone()
+  const early = (window as any).__installPrompt as BeforeInstallPromptEvent | undefined
+  if (early) {
+    deferredPrompt.value = early
+    delete (window as any).__installPrompt
+  }
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault() // no mini-infobar: the menu item offers it instead
     deferredPrompt.value = e as BeforeInstallPromptEvent

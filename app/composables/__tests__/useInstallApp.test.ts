@@ -50,6 +50,14 @@ describe('useInstallApp', () => {
     expect(canPrompt.value).toBe(false)
   })
 
+  it('takes over an offer that came before the app started', () => {
+    const event = installPromptEvent('accepted')
+    ;(window as any).__installPrompt = event
+    listenForInstallPrompt()
+    expect(useInstallApp().canPrompt.value).toBe(true)
+    expect((window as any).__installPrompt).toBeUndefined()
+  })
+
   it('stays not installed when the dialog is dismissed', async () => {
     listenForInstallPrompt()
     window.dispatchEvent(installPromptEvent('dismissed'))

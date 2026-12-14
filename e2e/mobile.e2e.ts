@@ -69,6 +69,17 @@ test('menu item "Hent Svaneke Bio som app" shows how to install', async ({ page 
   expect(errors).toEqual([])
 })
 
+test('a ?install link opens the install help at once, and drops ?install from the address', async ({ page }) => {
+  const errors = trackErrors(page)
+  await page.goto('/?install')
+  const help = page.getByRole('dialog', { name: 'Hent Svaneke Bio som app' })
+  await expect(help).toBeVisible({ timeout: 20_000 })
+  await expect(page).not.toHaveURL(/install/)
+  await help.getByRole('button', { name: 'OK' }).click()
+  await expect(help).toBeHidden()
+  expect(errors).toEqual([])
+})
+
 test.describe('installed app (PWA)', () => {
   test('manifest is valid and its icons load', async ({ page, request }) => {
     await page.goto('/')

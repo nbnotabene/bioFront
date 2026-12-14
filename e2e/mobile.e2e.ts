@@ -56,6 +56,19 @@ test('burger menu opens the overlay and navigates to an info page', async ({ pag
   await expect(page.locator('#content')).not.toBeEmpty()
 })
 
+test('menu item "Hent Svaneke Bio som app" shows how to install', async ({ page }) => {
+  const errors = trackErrors(page)
+  await openHome(page)
+  await page.locator('#navright .material-icons').click()
+  // Headless browsers never offer installing (beforeinstallprompt), so this shows the how-to
+  await page.locator('#install-app').click()
+  const help = page.getByRole('dialog', { name: 'Hent Svaneke Bio som app' })
+  await expect(help).toBeVisible()
+  await help.getByRole('button', { name: 'OK' }).click()
+  await expect(help).toBeHidden()
+  expect(errors).toEqual([])
+})
+
 test.describe('installed app (PWA)', () => {
   test('manifest is valid and its icons load', async ({ page, request }) => {
     await page.goto('/')

@@ -61,17 +61,20 @@ app/
     FilmCard.vue              # film card in the homepage grid
     FilmExtraIcons.vue         # renders extra/badge icons for a Filmakt row
     InfoBanner.vue             # dismissable info banner (persisted to localStorage)
+    InstallAppHelp.vue         # how to install the app by hand (iOS / Android / desktop)
     VideoEmbed.vue              # Vimeo/YouTube trailer embed, dblclick-to-fullscreen
   composables/
     useBiofilm.ts             # cached biofilm fetches + Filmakt/Page types (the API contract)
     useDailyRefresh.ts         # 06:30 staleness rule + refetch on visibility/focus
     useFilmGroups.ts           # groups /filmakt rows into one card per film
     useFilmExtras.ts            # resolves Filmakt.extra tags to icon metadata
+    useInstallApp.ts            # menu item "Hent Svaneke Bio som app": beforeinstallprompt, else InstallAppHelp
   pages/
     index.vue                 # homepage: film grid (PrimeVue DataView)
     arr/[id].vue                # single film/screening page (id = arr_nr)
     pages/[slug].vue              # info page, slug = fname without .html
   plugins/sw.client.ts        # registers /sw.js, update check on resume, reload on new worker
+  plugins/install.client.ts   # listens for beforeinstallprompt from app start
   utils/serviceWorker.ts      # checkForAppUpdate()
   assets/css/                 # tailwind.css (entrypoint) + base-styles.css + bio.css (ported v1 theme)
 test/setup.ts                # stubs Nuxt auto-imports (ref/computed/useRoute/useBiofilm/NuxtLink/...) for unit tests

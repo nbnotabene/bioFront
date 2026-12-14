@@ -7,6 +7,12 @@
         <NuxtLink to="/pages/nyt" @click="closeNav">Svaneke Bio - <b>Sidste nyt - sidste nyt!</b></NuxtLink>
         <NuxtLink to="/pages/omBio" @click="closeNav">Om Svaneke Bio</NuxtLink>
         <NuxtLink to="/nyhedsbrev" @click="closeNav">Tilmeld dig Bio-nyheder</NuxtLink>
+        <a v-if="showInstall" href="#" id="install-app" @click.prevent="installApp">
+          <span>
+            Hent Svaneke Bio som app
+            <i class="material-icons" style="font-size:38px;vertical-align:bottom" aria-hidden="true">install_mobile</i>
+          </span>
+        </a>
         <NuxtLink to="/pages/medlem" @click="closeNav">
           <span>
             Bliv medlem og få fordele!
@@ -43,11 +49,28 @@
           @click="openNav" class="material-icons">menu</i>
       </div>
     </nav>
+    <InstallAppHelp v-if="installHelpOpen" :platform="platform" @close="installHelpOpen = false" />
   </header>
 </template>
 
 <script setup lang="ts">
+import { useInstallApp } from '~/composables/useInstallApp'
+import InstallAppHelp from '~/components/InstallAppHelp.vue'
+
 const navOpen = ref(false)
+
+// "Hent som app": the browser's own install dialog where there is one, else how to do it by hand.
+// Shown only after mount (the page is prerendered, and only the browser knows if it's installed),
+// and not in the installed app itself.
+const { installed, platform, promptInstall } = useInstallApp()
+const mounted = ref(false)
+const showInstall = computed(() => mounted.value && !installed.value)
+const installHelpOpen = ref(false)
+
+async function installApp () {
+  closeNav()
+  if (!(await promptInstall())) installHelpOpen.value = true
+}
 
 function openNav () { navOpen.value = true }
 function closeNav () { navOpen.value = false }
@@ -56,6 +79,9 @@ function onKeydown (e: KeyboardEvent) {
   if (e.key === 'Escape') closeNav()
 }
 
-onMounted(() => document.addEventListener('keydown', onKeydown))
+onMounted(() => {
+  mounted.value = true
+  document.addEventListener('keydown', onKeydown)
+})
 onUnmounted(() => document.removeEventListener('keydown', onKeydown))
 </script>

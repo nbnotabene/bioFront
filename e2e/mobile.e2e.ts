@@ -56,11 +56,17 @@ test('burger menu opens the overlay and navigates to an info page', async ({ pag
   await expect(page.locator('#content')).not.toBeEmpty()
 })
 
-test('menu item "Hent Svaneke Bio som app" shows how to install', async ({ page }) => {
+test('menu item "Hent Svaneke Bio som app": how-to on a phone, not on a computer without an offer', async ({ page, isMobile }) => {
   const errors = trackErrors(page)
   await openHome(page)
   await page.locator('#navright .material-icons').click()
-  // Headless browsers never offer installing (beforeinstallprompt), so this shows the how-to
+  // Headless browsers never offer installing (beforeinstallprompt). A phone gets the how-to; a
+  // computer, where installing takes the browser's offer, gets no menu item at all.
+  if (!isMobile) {
+    await expect(page.locator('#myNav').getByRole('link', { name: 'Om Svaneke Bio' })).toBeVisible()
+    await expect(page.locator('#install-app')).toHaveCount(0)
+    return
+  }
   await page.locator('#install-app').click()
   const help = page.getByRole('dialog', { name: 'Hent Svaneke Bio som app' })
   await expect(help).toBeVisible()
@@ -69,12 +75,17 @@ test('menu item "Hent Svaneke Bio som app" shows how to install', async ({ page 
   expect(errors).toEqual([])
 })
 
-test('a ?install link opens the install help at once, and drops ?install from the address', async ({ page }) => {
+test('a ?install link opens the install help at once on a phone, and drops ?install from the address', async ({ page, isMobile }) => {
   const errors = trackErrors(page)
   await page.goto('/?install')
+  await expect(page).not.toHaveURL(/install/, { timeout: 20_000 })
   const help = page.getByRole('dialog', { name: 'Hent Svaneke Bio som app' })
-  await expect(help).toBeVisible({ timeout: 20_000 })
-  await expect(page).not.toHaveURL(/install/)
+  if (!isMobile) {
+    await page.waitForTimeout(1000)
+    await expect(help).toHaveCount(0)
+    return
+  }
+  await expect(help).toBeVisible()
   await help.getByRole('button', { name: 'OK' }).click()
   await expect(help).toBeHidden()
   expect(errors).toEqual([])

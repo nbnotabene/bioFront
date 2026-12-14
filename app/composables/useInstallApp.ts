@@ -3,7 +3,10 @@
 // Chromium browsers (Chrome, Edge, Samsung Internet; Android and desktop) fire beforeinstallprompt
 // when the site can be installed. We keep that event and call prompt() when the menu item is
 // clicked, which opens the browser's own install dialog. Safari (iOS, iPadOS, macOS) and Firefox
-// have no such API, so there the menu item shows how to do it by hand (InstallAppHelp.vue).
+// on Android have no such API but can install by hand, so there the menu item shows how
+// (InstallAppHelp.vue). On a computer, other than Safari on a Mac, it's offered only when the
+// browser offers installing: Firefox can't install sites, and Chrome/Edge don't offer it when the
+// app is installed already.
 //
 // beforeinstallprompt can fire before the app has started: an inline script in the page head
 // (nuxt.config.ts) keeps it as window.__installPrompt, plugins/install.client.ts takes it over
@@ -16,17 +19,18 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
-export type InstallPlatform = 'ios' | 'android' | 'desktop'
+export type InstallPlatform = 'ios' | 'android' | 'mac-safari' | 'desktop'
 
 const deferredPrompt = shallowRef<BeforeInstallPromptEvent | null>(null)
 const installed = ref(false)
 let listening = false
 
-/** iPhone/iPad (an iPad asks for the desktop site, so it says "Macintosh" but has touch), Android, or else desktop. */
+/** iPhone/iPad (an iPad asks for the desktop site, so it says "Macintosh" but has touch), Android, Safari on a Mac, or else desktop. */
 export function detectPlatform (userAgent: string, platform = '', maxTouchPoints = 0): InstallPlatform {
   if (/iphone|ipad|ipod/i.test(userAgent)) return 'ios'
   if ((platform === 'MacIntel' || /macintosh/i.test(userAgent)) && maxTouchPoints > 1) return 'ios'
   if (/android/i.test(userAgent)) return 'android'
+  if (/macintosh/i.test(userAgent) && /safari/i.test(userAgent) && !/chrome|chromium|edg|firefox|opr/i.test(userAgent)) return 'mac-safari'
   return 'desktop'
 }
 
@@ -73,9 +77,13 @@ export function useInstallApp () {
     return true
   }
 
+  const canPrompt = computed(() => !!deferredPrompt.value)
+
   return {
     installed,
-    canPrompt: computed(() => !!deferredPrompt.value),
+    canPrompt,
+    /** Whether "Hent som app" can do anything here: the browser's install dialog, or a how-to that works. */
+    canInstall: computed(() => !installed.value && (canPrompt.value || platform.value !== 'desktop')),
     platform,
     promptInstall,
   }

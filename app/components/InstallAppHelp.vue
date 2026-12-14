@@ -36,14 +36,9 @@
         <p class="install-help-muted">Så ligger Svaneke Bio blandt dine apps og åbner som en app.</p>
       </template>
 
-      <template v-else>
-        <ul>
-          <li><b>Chrome og Edge:</b> klik på installér-ikonet
-            <i class="material-icons" aria-hidden="true">install_desktop</i>
-            i adressefeltet, eller åbn menuen og vælg <b>Installer Svaneke Bio</b>.</li>
-          <li><b>Safari på Mac:</b> vælg <b>Arkiv</b> → <b>Føj til Dock</b>.</li>
-          <li><b>Firefox:</b> kan ikke installere hjemmesider som app. Brug Chrome, Edge eller Safari.</li>
-        </ul>
+      <template v-else-if="platform === 'mac-safari'">
+        <p>Vælg <b>Arkiv</b> → <b>Føj til Dock</b> i Safari, og klik på <b>Tilføj</b>.</p>
+        <p class="install-help-muted">Så ligger Svaneke Bio i Dock og åbner som en app.</p>
       </template>
 
       <button v-if="!canPrompt" type="button" class="install-help-ok" @click="emit('close')">OK</button>

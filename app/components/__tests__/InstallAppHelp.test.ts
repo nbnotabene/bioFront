@@ -13,11 +13,8 @@ describe('InstallAppHelp', () => {
     expect(mount(InstallAppHelp, { props: { platform: 'android' } }).text()).toContain('Installer app')
   })
 
-  it('covers Chrome/Edge, Safari and Firefox on a computer', () => {
-    const text = mount(InstallAppHelp, { props: { platform: 'desktop' } }).text()
-    expect(text).toContain('Chrome og Edge')
-    expect(text).toContain('Føj til Dock')
-    expect(text).toContain('Firefox')
+  it('tells Safari users on a Mac to use Arkiv, then Føj til Dock', () => {
+    expect(mount(InstallAppHelp, { props: { platform: 'mac-safari' } }).text()).toContain('Føj til Dock')
   })
 
   it('offers an "Installér" button instead when the browser has offered installing', async () => {

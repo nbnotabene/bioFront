@@ -61,11 +61,12 @@ import InstallAppHelp from '~/components/InstallAppHelp.vue'
 const navOpen = ref(false)
 
 // "Hent som app": the browser's own install dialog where there is one, else how to do it by hand.
-// Shown only after mount (the page is prerendered, and only the browser knows if it's installed),
-// and not in the installed app itself.
-const { installed, canPrompt, platform, promptInstall } = useInstallApp()
+// Shown only after mount (the page is prerendered, and only the browser knows), and only where it
+// can do something (canInstall): not in the installed app, nor on a computer whose browser can't
+// install it (Firefox) or doesn't offer it (Chrome/Edge with the app installed already).
+const { canPrompt, canInstall, platform, promptInstall } = useInstallApp()
 const mounted = ref(false)
-const showInstall = computed(() => mounted.value && !installed.value)
+const showInstall = computed(() => mounted.value && canInstall.value)
 const installHelpOpen = ref(false)
 
 async function installApp () {
@@ -87,13 +88,24 @@ async function installFromHelp () {
 // to the bare path, so neither the route nor the address has the query when this mounts.
 const router = useRouter()
 
+// On a computer the browser may offer installing only after that, so the box waits for it (and
+// stays shut where the browser never offers it).
+const installFromLink = ref(false)
+
 function openInstallFromLink () {
   const route = router.currentRoute.value
   if (!('install' in route.query)) return
   const { install, ...query } = route.query
   router.replace({ path: route.path, query, hash: route.hash })
-  if (!installed.value) installHelpOpen.value = true
+  installFromLink.value = true
 }
+
+watch([installFromLink, canInstall], ([fromLink, can]) => {
+  if (fromLink && can) {
+    installFromLink.value = false
+    installHelpOpen.value = true
+  }
+})
 
 function openNav () { navOpen.value = true }
 function closeNav () { navOpen.value = false }

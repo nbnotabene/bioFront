@@ -23,9 +23,14 @@ const NuxtLinkStub = defineComponent({
 ;(globalThis as any).useRoute = vi.fn(() => ({ params: {} }))
 ;(globalThis as any).onNuxtReady = (callback: () => void) => callback()
 ;(globalThis as any).useRuntimeConfig = vi.fn(() => ({
-  public: { biofilm: { apiBase: 'https://tools.nbinfo.eu/biofilm' } },
+  public: {
+    biofilm: { apiBase: 'https://tools.nbinfo.eu/biofilm' },
+    blogs: { apiBase: 'https://tools.nbinfo.eu/blogs' },
+    foromtale: 'Læs foromtalen af Test',
+  },
 }))
 ;(globalThis as any).useBiofilm = vi.fn()
+;(globalThis as any).useForomtale = vi.fn(() => ({ loadForomtale: vi.fn().mockResolvedValue(null) }))
 
 // Global component registration standing in for Nuxt's component auto-import,
 // so `<NuxtLink>` / `<InfoBanner>` / `<FilmCard>` / `<VideoEmbed>` resolve inside templates during mount.

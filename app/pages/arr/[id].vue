@@ -42,6 +42,10 @@
           <div class="arr-lang" v-html="data.long_description"></div>
         </template>
 
+        <p v-if="foromtale" class="arr-foromtale">
+          <button type="button" :title="foromtaleTitle" aria-haspopup="dialog" @click="foromtaleOpen = true">Læs foromtalen</button>
+        </p>
+
         <template v-if="videoId">
 		<!-- <p class="arr-trailer-hint">Dobbeltklik for at se trailer "Fuld skærm" &mdash; Esc for at returnere!</p> -->
           <VideoEmbed :video-id="videoId" />
@@ -125,6 +129,13 @@
     </div>
 
     <div v-else class="arr-notfound">Arrangement ikke fundet.</div>
+
+    <ForomtaleDialog
+      v-if="foromtale && foromtaleOpen"
+      :title="data?.title || 'Foromtale'"
+      :html="foromtale"
+      @close="foromtaleOpen = false"
+    />
   </div>
 </template>
 
@@ -133,18 +144,24 @@ import Tag from 'primevue/tag'
 import Divider from 'primevue/divider'
 import ProgressSpinner from 'primevue/progressspinner'
 import FilmExtraIcons from '~/components/FilmExtraIcons.vue'
+import ForomtaleDialog from '~/components/ForomtaleDialog.vue'
 import type { Filmakt } from '~/composables/useBiofilm'
 import { sameFilm } from '~/composables/useFilmGroups'
 import { checkForAppUpdate } from '~/utils/serviceWorker'
 
 const route = useRoute()
 const { loadFilmakt } = useBiofilm()
+const { loadForomtale } = useForomtale()
+const foromtaleTitle = useRuntimeConfig().public.foromtale
 
 const id = ref(route.params.id as string)
 const data = ref<Filmakt | null>(null)
 /** All showtimes for this film: every /filmakt row sharing ainfo_nr, or (when ainfo_nr is null) sharing its normalized title. */
 const showtimes = ref<Filmakt[]>([])
 const loading = ref(true)
+/** The cinema's own review as HTML; null (no link) when there is none. */
+const foromtale = ref<string | null>(null)
+const foromtaleOpen = ref(false)
 
 interface TmdbCastMember {
   id?: number
@@ -180,10 +197,22 @@ const cast = computed(() => {
   return [...casted].sort((a, b) => (a.order ?? 999) - (b.order ?? 999)).slice(0, 7)
 })
 
+/** Runs after the film is shown, so a slow or failing blogs service never holds up the page. */
+async function fetchForomtale (film: Filmakt) {
+  try {
+    const html = await loadForomtale(film.ainfo_nr)
+    if (data.value?.arr_nr === film.arr_nr) foromtale.value = html // still the same film?
+  } catch {
+    // no link
+  }
+}
+
 async function fetchData (arrId: string) {
   loading.value = true
   data.value = null
   showtimes.value = []
+  foromtale.value = null
+  foromtaleOpen.value = false
   try {
     // The film comes from the shared /filmakt list (already loaded when coming from the homepage)
     const all = await loadFilmakt()
@@ -194,6 +223,7 @@ async function fetchData (arrId: string) {
       showtimes.value = film.ainfo_nr || film.title?.trim()
         ? all.filter(f => sameFilm(f, film)).sort((a, b) => a.start.localeCompare(b.start))
         : [film]
+      fetchForomtale(film)
     }
   } catch {
     data.value = null

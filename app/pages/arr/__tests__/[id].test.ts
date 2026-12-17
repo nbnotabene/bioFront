@@ -191,4 +191,36 @@ describe('arr/[id] page', () => {
     expect(arrDates[0]!.element.tagName).toBe('SPAN')
     expect(arrDates[1]!.attributes('href')).toBe('/arr/6')
   })
+
+  describe('foromtale', () => {
+    function mockForomtale (load: () => Promise<string | null>) {
+      ;(globalThis as any).useForomtale = vi.fn(() => ({ loadForomtale: vi.fn(load) }))
+    }
+
+    it('links to the review, which opens in a dialog and closes again', async () => {
+      mockForomtale(async () => '<p>Min tekst</p>')
+      mockFilmakt([mockFilm])
+      const wrapper = mount(ArrPage)
+      await flushPromises()
+      const link = wrapper.get('.arr-foromtale button')
+      expect(link.text()).toBe('Læs foromtalen')
+      expect(link.attributes('title')).toBe('Læs foromtalen af Test')
+      expect(wrapper.find('[role=dialog]').exists()).toBe(false)
+      await link.trigger('click')
+      expect(wrapper.get('[role=dialog]').text()).toContain('Min tekst')
+      await wrapper.get('.foromtale-close').trigger('click')
+      expect(wrapper.find('[role=dialog]').exists()).toBe(false)
+    })
+
+    it('shows the film without a link when there is no review, or it cannot be loaded', async () => {
+      for (const load of [async () => null, async () => { throw new Error('down') }]) {
+        mockForomtale(load)
+        mockFilmakt([mockFilm])
+        const wrapper = mount(ArrPage)
+        await flushPromises()
+        expect(wrapper.text()).toContain('Test Movie')
+        expect(wrapper.find('.arr-foromtale').exists()).toBe(false)
+      }
+    })
+  })
 })

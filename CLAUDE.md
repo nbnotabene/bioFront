@@ -46,6 +46,10 @@ Each `/filmakt` row is a single screening (one `arr_nr` = one date/time). Multip
 
 If touching this: grouping relies on biofilm's `/filmakt` exposing `ainfo_nr`; without it, grouping falls back to title-matching only.
 
+### Foromtale (the cinema's own review)
+
+The film page shows "Læs foromtalen" (opens `ForomtaleDialog.vue`) only when there is a review. `app/composables/useForomtale.ts` finds the film's doc in toolsapi's blogs service (blog `biofilm`) by `source === "biofilm:<ainfo_nr>"` (not by slug), published docs only, and takes the markdown between `<!-- foromtale -->` and `<!-- /foromtale -->`. The text between `<!-- omtale -->` markers is Kultunaut/TMDB's, which the page shows already. Any failure means no link. Browsers go through `https://local.svanekebio.dk/blogs` (`nginx/biofront-blogs-proxy.conf`, GET-only, never drafts). The link's tooltip is `FOROMTALE` from `.env` at build time, with a default in `nuxt.config.ts` (statichost has no `.env`).
+
 ### Film "extras" (badges/icons)
 
 `Filmakt.extra` is a free-text, comma-separated tag field (e.g. `"star, 3D"`). `app/composables/useFilmExtras.ts` matches these tags exactly (case-insensitive) against `app/config/filmExtras.json` to resolve icon/description metadata, rendered via `FilmExtraIcons.vue`. Exact tag matching (not substring) is deliberate, so a title containing "3D" doesn't false-positive.
@@ -60,12 +64,14 @@ app/
     AppHeader.vue             # logo, burger menu, fullscreen overlay nav
     FilmCard.vue              # film card in the homepage grid
     FilmExtraIcons.vue         # renders extra/badge icons for a Filmakt row
+    ForomtaleDialog.vue        # dialog with the cinema's own review of a film
     InfoBanner.vue             # dismissable info banner (persisted to localStorage)
     InstallAppHelp.vue         # how to install the app by hand (iOS / Android / desktop)
     VideoEmbed.vue              # Vimeo/YouTube trailer embed, dblclick-to-fullscreen
   composables/
     useBiofilm.ts             # cached biofilm fetches + Filmakt/Page types (the API contract)
     useDailyRefresh.ts         # 06:30 staleness rule + refetch on visibility/focus
+    useForomtale.ts            # the film's review from toolsapi's blogs service
     useFilmGroups.ts           # groups /filmakt rows into one card per film
     useFilmExtras.ts            # resolves Filmakt.extra tags to icon metadata
     useInstallApp.ts            # menu item "Hent Svaneke Bio som app": beforeinstallprompt, else InstallAppHelp

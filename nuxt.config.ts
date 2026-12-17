@@ -66,7 +66,14 @@ export default defineNuxtConfig({
 				// toolsapi's email service: maillist sign-up (/nyhedsbrev, /tilmeld/{id}). Override: NUXT_PUBLIC_EMAIL_API_BASE
 				// Through local.svanekebio.dk for the same reason as BIOFILM_API_BASE (nginx/biofront-email-proxy.conf)
 				apiBase: 'https://local.svanekebio.dk/email'
-			}
+			},
+			blogs: {
+				// toolsapi's blogs service: the films' reviews (useForomtale.ts). Override: NUXT_PUBLIC_BLOGS_API_BASE
+				// Through local.svanekebio.dk for the same reason as BIOFILM_API_BASE (nginx/biofront-blogs-proxy.conf)
+				apiBase: 'https://local.svanekebio.dk/blogs'
+			},
+			// Tooltip on the link "Læs foromtalen", from .env at build time (statichost has no .env: the default)
+			foromtale: process.env.FOROMTALE || 'Læs foromtalen af Mette Marie Hasle'
 		}
 	},
 	vite: {
@@ -74,6 +81,7 @@ export default defineNuxtConfig({
 			include: [
 				'@vue/devtools-core',
 				'@vue/devtools-kit',
+				'marked',
 			]
 		},
 		build: {

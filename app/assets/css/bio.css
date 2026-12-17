@@ -452,6 +452,20 @@ a.arr-date:focus {
 	margin-top: 0.5rem;
 }
 
+.arr-foromtale {
+	margin: 1rem 0;
+}
+
+.arr-foromtale button {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: #f08c00;
+	font: inherit;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
 .arr-tmdb-overview {
 	font-style: italic;
 }

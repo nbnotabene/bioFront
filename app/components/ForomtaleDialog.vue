@@ -3,7 +3,7 @@
   <div class="foromtale-backdrop" @click.self="emit('close')">
     <div class="foromtale" role="dialog" aria-modal="true" aria-labelledby="foromtale-title">
       <button ref="closeButton" type="button" class="foromtale-close" aria-label="Luk" @click="emit('close')">&times;</button>
-      <h2 id="foromtale-title">{{ title }}</h2>
+      <h2 id="foromtale-title">Foromtale: {{ title }}</h2>
       <!-- eslint-disable-next-line vue/no-v-html -- written by the blog's editors, like the info pages -->
       <div class="foromtale-text" tabindex="0" v-html="html"></div>
     </div>
@@ -82,6 +82,9 @@ onUnmounted(() => {
 .foromtale-text :deep(ol) { list-style: decimal; padding-left: 1.25rem; }
 .foromtale-text :deep(blockquote) { padding-left: 1rem; border-left: 3px solid #f08c00; }
 .foromtale-text :deep(img) { max-width: 100%; height: auto; }
+/* a small gap between a picture and the text beside it (align="right"/"left" floats it) */
+.foromtale-text :deep(img[align="right"]) { margin: 0.25rem 0 0.5rem 1rem; }
+.foromtale-text :deep(img[align="left"]) { margin: 0.25rem 1rem 0.5rem 0; }
 .foromtale-text :deep(a) { color: #a85f00; text-decoration: underline; }
 
 .foromtale-close {

@@ -27,7 +27,7 @@ import { groupFilmakt, type FilmGroup } from '~/composables/useFilmGroups'
 import { useDailyRefresh } from '~/composables/useDailyRefresh'
 import { checkForAppUpdate } from '~/utils/serviceWorker'
 
-const { loadFilmakt } = useBiofilm()
+const { loadFilmakt, filmaktIsOffline } = useBiofilm()
 
 const filmGroups = ref<FilmGroup[]>([])
 const pending = ref(true)
@@ -44,7 +44,7 @@ async function load () {
   error.value = false
   try {
     filmGroups.value = groupFilmakt(await loadFilmakt())
-    markLoaded()
+    markLoaded(!filmaktIsOffline())
   } catch {
     error.value = true
     // A stale installed app (old build/cache) can be the cause: look for a new version, which
@@ -58,7 +58,9 @@ async function load () {
 // Background daily refresh: no spinner, and keep showing the current programme if it fails.
 async function refresh () {
   try {
-    filmGroups.value = groupFilmakt(await loadFilmakt({ force: true }))
+    const rows = await loadFilmakt({ force: true })
+    if (filmaktIsOffline()) return // no connection: leave the page as it is, try again later
+    filmGroups.value = groupFilmakt(rows)
     error.value = false
     markLoaded()
   } catch {}

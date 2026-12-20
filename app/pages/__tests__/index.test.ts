@@ -14,6 +14,7 @@ describe('index page', () => {
     localStorage.clear()
     ;(globalThis as any).useBiofilm = vi.fn(() => ({
       loadFilmakt: vi.fn().mockResolvedValue(mockEvents),
+      filmaktIsOffline: () => false,
     }))
   })
 
@@ -42,7 +43,7 @@ describe('index page', () => {
     const loadFilmakt = vi.fn()
       .mockRejectedValueOnce(new Error('timeout'))
       .mockResolvedValueOnce(mockEvents)
-    ;(globalThis as any).useBiofilm = vi.fn(() => ({ loadFilmakt }))
+    ;(globalThis as any).useBiofilm = vi.fn(() => ({ loadFilmakt, filmaktIsOffline: () => false }))
 
     const wrapper = mount(IndexPage)
     await flushPromises()
@@ -68,7 +69,7 @@ describe('index page', () => {
         .mockResolvedValueOnce(mockEvents)
         .mockRejectedValueOnce(new Error('offline'))
         .mockResolvedValueOnce([mockEvents[0]])
-      ;(globalThis as any).useBiofilm = vi.fn(() => ({ loadFilmakt }))
+      ;(globalThis as any).useBiofilm = vi.fn(() => ({ loadFilmakt, filmaktIsOffline: () => false }))
 
       const wrapper = mount(IndexPage, { attachTo: document.body })
       await flushPromises()
@@ -100,6 +101,52 @@ describe('index page', () => {
       document.dispatchEvent(new Event('visibilitychange'))
       await flushPromises()
       expect(loadFilmakt).toHaveBeenCalledTimes(3)
+
+      wrapper.unmount()
+    })
+
+    it('leaves the programme alone when the refresh only gets an offline copy, and keeps trying', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2026, 0, 9, 23, 0))
+      let offline = false
+      const loadFilmakt = vi.fn()
+        .mockResolvedValueOnce(mockEvents)
+        .mockImplementationOnce(async () => { offline = true; return [] })
+        .mockImplementationOnce(async () => { offline = false; return [mockEvents[0]] })
+      ;(globalThis as any).useBiofilm = vi.fn(() => ({ loadFilmakt, filmaktIsOffline: () => offline }))
+
+      const wrapper = mount(IndexPage, { attachTo: document.body })
+      await flushPromises()
+
+      vi.setSystemTime(new Date(2026, 0, 10, 7, 0))
+      document.dispatchEvent(new Event('visibilitychange'))
+      await flushPromises()
+      expect(loadFilmakt).toHaveBeenCalledTimes(2)
+      expect(wrapper.findAll('.film-card-link')).toHaveLength(2)
+
+      window.dispatchEvent(new Event('focus'))
+      await flushPromises()
+      expect(loadFilmakt).toHaveBeenCalledTimes(3)
+      expect(wrapper.findAll('.film-card-link')).toHaveLength(1)
+
+      wrapper.unmount()
+    })
+
+    it('keeps trying after a first load that was only an offline copy', async () => {
+      let offline = true
+      const loadFilmakt = vi.fn()
+        .mockImplementationOnce(async () => mockEvents)
+        .mockImplementationOnce(async () => { offline = false; return [mockEvents[0]] })
+      ;(globalThis as any).useBiofilm = vi.fn(() => ({ loadFilmakt, filmaktIsOffline: () => offline }))
+
+      const wrapper = mount(IndexPage, { attachTo: document.body })
+      await flushPromises()
+      expect(wrapper.findAll('.film-card-link')).toHaveLength(2)
+
+      document.dispatchEvent(new Event('visibilitychange'))
+      await flushPromises()
+      expect(loadFilmakt).toHaveBeenCalledTimes(2)
+      expect(wrapper.findAll('.film-card-link')).toHaveLength(1)
 
       wrapper.unmount()
     })

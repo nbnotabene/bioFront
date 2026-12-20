@@ -6,6 +6,9 @@ const CACHE_NAME = `biofront-${BUILD_ID}`;
 // Not per build: an offline relaunch right after an update can still show the last programme.
 const API_CACHE_NAME = 'biofront-api-v3';
 const NETWORK_TIMEOUT_MS = 8000;
+// Set on an API response served from API_CACHE_NAME because biofilm couldn't be reached, so the
+// page knows its programme is an offline copy and retries later (see useBiofilm.ts).
+const OFFLINE_HEADER = 'X-Biofront-Offline';
 const IMAGE_CACHE_NAME = 'biofront-images-v1';
 
 // Static assets to pre-cache on SW install
@@ -67,9 +70,11 @@ self.addEventListener('fetch', (event) => {
   }
 
   // A. biofilm API calls (tools.nbinfo.eu/biofilm, or a same-origin /biofilm proxy) -> Network-First (fallback to API cache)
-  // Essential so movie listings and showtimes are always up-to-date online
+  // Essential so movie listings and showtimes are always up-to-date online. Only a JSON 200 counts:
+  // with biofilm down, the proxy (nginx 502, Cloudflare 52x) still answers, and that error page must
+  // not replace the cached programme.
   if (url.pathname.startsWith('/biofilm/')) {
-    event.respondWith(networkFirst(request, API_CACHE_NAME));
+    event.respondWith(networkFirst(request, API_CACHE_NAME, isApiData, true));
     return;
   }
 
@@ -105,31 +110,55 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(networkFirst(request, CACHE_NAME));
 });
 
+function isApiData(response) {
+  return response.ok && (response.headers.get('content-type') || '').includes('json');
+}
+
+// A server error (e.g. a 502 from a proxy whose backend is down) is no better than no answer.
+// A 404 is kept: statichost serves the app as 404.html for film pages newer than the last build.
+function isNotServerError(response) {
+  return response.status < 500;
+}
+
 // Strategy: Network-First
 // A hanging request (no response, no error) is treated as a failure after NETWORK_TIMEOUT_MS,
-// so we fall back to the cache instead of leaving the page waiting forever.
-async function networkFirst(request, cacheName) {
+// and so is a response `usable` rejects: we fall back to the cache instead of showing an error.
+// Only usable responses are cached. With `markOffline`, a cached copy carries OFFLINE_HEADER.
+async function networkFirst(request, cacheName, usable = isNotServerError, markOffline = false) {
+  let networkResponse;
+  let networkError;
   try {
-    const networkResponse = await Promise.race([
+    networkResponse = await Promise.race([
       fetch(request),
       new Promise((_, reject) => setTimeout(() => reject(new Error('Network timeout')), NETWORK_TIMEOUT_MS))
     ]);
-    if (networkResponse && networkResponse.ok) {
-      const cache = await caches.open(cacheName);
-      cache.put(request, networkResponse.clone());
+    if (usable(networkResponse)) {
+      if (networkResponse.ok) {
+        const cache = await caches.open(cacheName);
+        cache.put(request, networkResponse.clone());
+      }
+      return networkResponse;
     }
-    return networkResponse;
   } catch (error) {
-    const cachedResponse = await caches.match(request);
-    if (cachedResponse) {
-      return cachedResponse;
-    }
-    if (request.mode === 'navigate') {
-      const appShell = await caches.match('/');
-      if (appShell) return appShell;
-    }
-    throw error;
+    networkError = error;
   }
+
+  const cachedResponse = await caches.match(request);
+  if (cachedResponse) {
+    return markOffline ? withOfflineHeader(cachedResponse) : cachedResponse;
+  }
+  if (request.mode === 'navigate') {
+    const appShell = await caches.match('/');
+    if (appShell) return appShell;
+  }
+  if (networkResponse) return networkResponse;
+  throw networkError;
+}
+
+async function withOfflineHeader(response) {
+  const headers = new Headers(response.headers);
+  headers.set(OFFLINE_HEADER, '1');
+  return new Response(await response.blob(), { status: response.status, statusText: response.statusText, headers });
 }
 
 // Strategy: Cache-First

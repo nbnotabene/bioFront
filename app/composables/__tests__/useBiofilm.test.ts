@@ -18,7 +18,7 @@ describe('useBiofilm', () => {
 
   it('fetches /filmakt from the configured biofilm base with a timeout', async () => {
     await useBiofilm().loadFilmakt()
-    expect(fetchMock).toHaveBeenCalledWith('https://tools.nbinfo.eu/biofilm/filmakt', { timeout: 10000 })
+    expect(fetchMock).toHaveBeenCalledWith('https://tools.nbinfo.eu/biofilm/filmakt', expect.objectContaining({ timeout: 10000 }))
   })
 
   it('shares one request between callers, including concurrent ones', async () => {
@@ -61,5 +61,33 @@ describe('useBiofilm', () => {
       'https://tools.nbinfo.eu/biofilm/pages',
       'https://tools.nbinfo.eu/biofilm/filmakt',
     ])
+  })
+
+  it('keeps the last data when biofilm cannot be reached, marks it offline and tries again next time', async () => {
+    const biofilm = useBiofilm()
+    await biofilm.loadFilmakt()
+    expect(biofilm.filmaktIsOffline()).toBe(false)
+
+    fetchMock.mockRejectedValueOnce(new Error('502 Bad Gateway'))
+    await expect(biofilm.loadFilmakt({ force: true })).resolves.toBe(rows)
+    expect(biofilm.filmaktIsOffline()).toBe(true)
+
+    const newRows = [{ arr_nr: 2, title: 'Film Two' }]
+    fetchMock.mockResolvedValueOnce(newRows)
+    await expect(biofilm.loadFilmakt()).resolves.toBe(newRows) // not served from the cache
+    expect(biofilm.filmaktIsOffline()).toBe(false)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it("marks the service worker's cached copy as offline", async () => {
+    fetchMock.mockImplementationOnce(async (_url: string, opts: any) => {
+      opts.onResponse({ response: new Response('[]', { headers: { 'X-Biofront-Offline': '1' } }) })
+      return rows
+    })
+    const biofilm = useBiofilm()
+    await expect(biofilm.loadFilmakt()).resolves.toBe(rows)
+    expect(biofilm.filmaktIsOffline()).toBe(true)
+    await biofilm.loadFilmakt()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 })

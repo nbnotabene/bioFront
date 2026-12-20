@@ -43,29 +43,62 @@ interface CacheEntry {
 // daily refresh point (06:30, see useDailyRefresh), and dropped if the request fails.
 const cache = new Map<string, CacheEntry>()
 
+// Without a connection to biofilm the site keeps showing what it has: the last data fetched in this
+// page load, or the service worker's cached copy (marked with OFFLINE_HEADER, see public/sw.js).
+// Such an offline copy is never counted as fresh, so the next load tries biofilm again.
+const OFFLINE_HEADER = 'x-biofront-offline'
+const lastGood = new Map<string, unknown>()
+const offline = new Set<string>()
+
 /** For tests only. */
 export function resetBiofilmCache () {
   cache.clear()
+  lastGood.clear()
+  offline.clear()
 }
 
 export function useBiofilm () {
   const { public: { biofilm } } = useRuntimeConfig()
   const apiBase = biofilm.apiBase
   // Reject instead of hanging forever when biofilm is unreachable, so pages can show an error
-  const opts = { timeout: 10000 }
+  const timeout = 10000
 
   function load<T> (path: string, force = false): Promise<T> {
     const hit = cache.get(path)
     if (hit && !force && !isStale(hit.loadedAt, new Date())) return hit.promise as Promise<T>
-    const entry: CacheEntry = { promise: $fetch<T>(`${apiBase}${path}`, opts), loadedAt: new Date() }
+    const entry: CacheEntry = { promise: Promise.resolve(), loadedAt: new Date() }
+    let fromSwCache = false
+    entry.promise = $fetch<T>(`${apiBase}${path}`, {
+      timeout,
+      onResponse ({ response }) {
+        fromSwCache = response.headers.get(OFFLINE_HEADER) === '1'
+      },
+    }).then(
+      (data) => {
+        lastGood.set(path, data)
+        if (fromSwCache) markOffline(path, entry)
+        else offline.delete(path)
+        return data
+      },
+      (err) => {
+        if (!lastGood.has(path)) {
+          if (cache.get(path) === entry) cache.delete(path)
+          throw err
+        }
+        markOffline(path, entry)
+        return lastGood.get(path) as T
+      },
+    )
     cache.set(path, entry)
-    entry.promise.catch(() => {
-      if (cache.get(path) === entry) cache.delete(path)
-    })
     return entry.promise as Promise<T>
   }
 
-  /** Upcoming screenings (one row per screening), sorted by start. */
+  function markOffline (path: string, entry: CacheEntry) {
+    offline.add(path)
+    entry.loadedAt = new Date(0) // stale: the next load fetches again
+  }
+
+    /** Upcoming screenings (one row per screening), sorted by start. */
   function loadFilmakt ({ force = false } = {}) {
     return load<Filmakt[]>('/filmakt', force)
   }
@@ -75,5 +108,10 @@ export function useBiofilm () {
     return load<Page[]>('/pages')
   }
 
-  return { loadFilmakt, loadPages }
+  /** True when the last loadFilmakt() result is an offline copy rather than fresh from biofilm. */
+  function filmaktIsOffline () {
+    return offline.has('/filmakt')
+  }
+
+  return { loadFilmakt, loadPages, filmaktIsOffline }
 }

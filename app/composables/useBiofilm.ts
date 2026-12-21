@@ -33,6 +33,23 @@ export interface Page {
   created_at: string
 }
 
+/** A row of /films: every screening, past ones too, without /filmakt's TMDB data and cleanups. */
+export type Film = Omit<Filmakt, 'tmdb'>
+
+/** The same cleanups as biofilm's filmakt view (toolsapi: services/biofilm/app/db.py), which has only upcoming screenings. */
+export function filmToFilmakt (film: Film): Filmakt {
+  const foredrag = 'Via livestream fra Aarhus Universitet'
+  return {
+    ...film,
+    title: film.title?.replace(' (via livestream fra Aarhus Universitet)', '') ?? null,
+    description: film.subgenre === 'Foredrag'
+      ? (film.description ? `${foredrag}: ${film.description}` : foredrag)
+      : film.description,
+    poster_url: film.poster_url?.replace('http://', 'https://') ?? null,
+    tmdb: null,
+  }
+}
+
 interface CacheEntry {
   promise: Promise<unknown>
   loadedAt: Date
@@ -103,6 +120,16 @@ export function useBiofilm () {
     return load<Filmakt[]>('/filmakt', force)
   }
 
+  /** All screenings, past and upcoming, in no particular order. `tmdb` is always null: see loadTmdb(). */
+  async function loadAllFilms () {
+    return (await load<Film[]>('/films')).map(filmToFilmakt)
+  }
+
+  /** A film's TMDB data (JSON text, as in Filmakt.tmdb), for films that are no longer in /filmakt. */
+  async function loadTmdb (ainfoNr: string) {
+    return (await load<{ kjson: string | null }>(`/tmdb/${ainfoNr}`)).kjson
+  }
+
   /** Info pages, looked up by `fname` (e.g. omBio.html -> /pages/omBio). */
   function loadPages () {
     return load<Page[]>('/pages')
@@ -113,5 +140,5 @@ export function useBiofilm () {
     return offline.has('/filmakt')
   }
 
-  return { loadFilmakt, loadPages, filmaktIsOffline }
+  return { loadFilmakt, loadAllFilms, loadTmdb, loadPages, filmaktIsOffline }
 }

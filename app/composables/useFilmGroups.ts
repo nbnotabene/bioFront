@@ -61,3 +61,16 @@ export function groupFilmakt (films: Filmakt[]): FilmGroup[] {
     }
   }).sort((a, b) => a.start.localeCompare(b.start))
 }
+
+/**
+ * The latest `max` films that are no longer showing, from all screenings (past and upcoming): the film
+ * whose last screening is the most recent comes first. A film with screenings still to come is left out;
+ * it is on the homepage.
+ */
+export function pastFilmGroups (films: Filmakt[], max: number, now = new Date()): FilmGroup[] {
+  const lastStart = (group: FilmGroup) => group.showtimes.at(-1)?.start ?? group.start
+  return groupFilmakt(films)
+    .filter(group => new Date(lastStart(group)) < now)
+    .sort((a, b) => lastStart(b).localeCompare(lastStart(a)))
+    .slice(0, max)
+}

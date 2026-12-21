@@ -150,7 +150,7 @@ import { sameFilm } from '~/composables/useFilmGroups'
 import { checkForAppUpdate } from '~/utils/serviceWorker'
 
 const route = useRoute()
-const { loadFilmakt } = useBiofilm()
+const { loadFilmakt, loadAllFilms, loadTmdb } = useBiofilm()
 const { loadForomtale } = useForomtale()
 const foromtaleTitle = useRuntimeConfig().public.foromtale
 
@@ -207,6 +207,18 @@ async function fetchForomtale (film: Filmakt) {
   }
 }
 
+/** Past films come without TMDB data (trailer, cast, overview); like the review, it's added when it arrives. */
+async function fetchTmdb (film: Filmakt) {
+  if (!film.ainfo_nr) return
+  try {
+    const tmdb = await loadTmdb(film.ainfo_nr)
+    if (!tmdb || data.value?.arr_nr !== film.arr_nr) return
+    data.value = { ...film, tmdb, description: film.description || JSON.parse(tmdb).overview || null }
+  } catch {
+    // shown without it
+  }
+}
+
 async function fetchData (arrId: string) {
   loading.value = true
   data.value = null
@@ -215,21 +227,30 @@ async function fetchData (arrId: string) {
   foromtaleOpen.value = false
   try {
     // The film comes from the shared /filmakt list (already loaded when coming from the homepage)
-    const all = await loadFilmakt()
-    const film = all.find(f => String(f.arr_nr) === arrId) ?? null
+    let all = await loadFilmakt()
+    let film = all.find(f => String(f.arr_nr) === arrId) ?? null
+    const isPast = !film
+    if (!film) {
+      // /filmakt has only upcoming screenings
+      all = await loadAllFilms()
+      film = all.find(f => String(f.arr_nr) === arrId) ?? null
+    }
+    if (id.value !== arrId) return // navigated on to another film meanwhile
     data.value = film
 
     if (film) {
+      const current = film
       showtimes.value = film.ainfo_nr || film.title?.trim()
-        ? all.filter(f => sameFilm(f, film)).sort((a, b) => a.start.localeCompare(b.start))
+        ? all.filter(f => sameFilm(f, current)).sort((a, b) => a.start.localeCompare(b.start))
         : [film]
       fetchForomtale(film)
+      if (isPast) fetchTmdb(film)
     }
   } catch {
     data.value = null
     checkForAppUpdate() // stale installed app? see utils/serviceWorker.ts
   } finally {
-    loading.value = false
+    if (id.value === arrId) loading.value = false
   }
 }
 

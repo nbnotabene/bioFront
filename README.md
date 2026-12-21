@@ -44,6 +44,8 @@ API'et er dokumenteret i `/home/nb/www/toolsapi/services/biofilm/README.md` og k
 | Endpoint | Bruges til |
 |---|---|
 | `GET /filmakt` | Alle kommende visninger: forside **og** arrangementsside (filmen findes på `arr_nr` i listen) |
+| `GET /films` | Alle visninger, også gamle: "Tidligere/gamle film-visninger" (`/tidligere`, højst `ANTAL_GAMLE_FILM` film, default 8) og arrangementssiden for gamle film |
+| `GET /tmdb/{ainfo_nr}` | TMDB-data (trailer, medvirkende) for gamle film |
 | `GET /pages` | Infosider |
 
 `app/composables/useBiofilm.ts` cacher begge svar for hele sidevisningen (én forespørgsel pr. endpoint, deles mellem sider) og henter igen, når data er fra før seneste kl. 06:30. `GET /filmakt/{arr_nr}` og `GET /pages/{id}` findes, men bruges ikke.

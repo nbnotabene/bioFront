@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { useBiofilm, resetBiofilmCache } from '../useBiofilm'
+import { useBiofilm, resetBiofilmCache, filmToFilmakt } from '../useBiofilm'
 
 const rows = [{ arr_nr: 1, title: 'Film One' }]
 
@@ -89,5 +89,22 @@ describe('useBiofilm', () => {
     expect(biofilm.filmaktIsOffline()).toBe(true)
     await biofilm.loadFilmakt()
     expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('filmToFilmakt', () => {
+  it("applies the filmakt view's cleanups to a /films row", () => {
+    const film = {
+      title: 'Kaffe (via livestream fra Aarhus Universitet)',
+      subgenre: 'Foredrag',
+      description: 'Om kaffe',
+      poster_url: 'http://www.kultunaut.dk/a.jpg',
+    } as any
+    expect(filmToFilmakt(film)).toMatchObject({
+      title: 'Kaffe',
+      description: 'Via livestream fra Aarhus Universitet: Om kaffe',
+      poster_url: 'https://www.kultunaut.dk/a.jpg',
+      tmdb: null,
+    })
   })
 })

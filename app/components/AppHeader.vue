@@ -3,8 +3,8 @@
     <div id="myNav" class="overlay" :style="{ width: navOpen ? '100%' : '0%' }">
       <a href="javascript:void(0)" class="closebtn" @click="closeNav">&times;</a>
       <div class="overlay-content">
-        <NuxtLink to="/" @click="closeNav">Svaneke Bio - Film oversigt</NuxtLink>
-        <NuxtLink to="/pages/nyt" @click="closeNav">Svaneke Bio - <b>Sidste nyt - sidste nyt!</b></NuxtLink>
+        <NuxtLink to="/" @click="closeNav">Film oversigt</NuxtLink>
+        <NuxtLink to="/pages/nyt" @click="closeNav"><b>Sidste nyt - sidste nyt!</b></NuxtLink>
         <NuxtLink to="/pages/omBio" @click="closeNav">Om Svaneke Bio</NuxtLink>
         <NuxtLink to="/nyhedsbrev" @click="closeNav">Tilmeld dig Bio-nyheder</NuxtLink>
         <a v-if="showInstall" href="#" id="install-app" @click.prevent="installApp">
@@ -13,6 +13,7 @@
             <i class="material-icons" aria-hidden="true">install_mobile</i>
           </span>
         </a>
+        <NuxtLink to="/tidligere" @click="closeNav">Tidligere/gamle film-visninger</NuxtLink>
         <NuxtLink to="/pages/medlem" @click="closeNav">
           <span>
             Bliv medlem og få fordele!

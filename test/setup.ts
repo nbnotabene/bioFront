@@ -27,6 +27,7 @@ const NuxtLinkStub = defineComponent({
     biofilm: { apiBase: 'https://tools.nbinfo.eu/biofilm' },
     blogs: { apiBase: 'https://tools.nbinfo.eu/blogs' },
     foromtale: 'Læs foromtalen af Test',
+    antalGamleFilm: 2,
   },
 }))
 ;(globalThis as any).useBiofilm = vi.fn()

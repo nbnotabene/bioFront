@@ -34,7 +34,7 @@ There is no CMS/content layer in this repo. All film and info-page data comes fr
 
 Info pages are looked up by `fname` slug (e.g. `omBio.html` → route `/pages/omBio`), not by numeric id — `GET /pages/{id}` and `GET /filmakt/{arr_nr}` exist in the API but aren't used.
 
-`nuxt.config.ts` has a `nitro:config` hook that fetches `/pages` and `/filmakt` from biofilm at **build time** (always from an absolute URL: `BIOFILM_PRERENDER_BASE` or the default, regardless of the browser's `apiBase`) to populate `nitro.prerender.routes` (so `/arr/{arr_nr}` and `/pages/{slug}` routes exist as static files after `nuxi generate`), independent of the client-side runtime fetching described above. If biofilm is unreachable during a build, this fails soft (`failOnError: false`, try/catch with a warning) rather than failing the build.
+`nuxt.config.ts` has a `nitro:config` hook that fetches `/pages` and `/films` from biofilm at **build time** (always from an absolute URL: `BIOFILM_PRERENDER_BASE` or the default, regardless of the browser's `apiBase`) to populate `nitro.prerender.routes` (so `/arr/{arr_nr}` and `/pages/{slug}` routes exist as static files after `nuxi generate`), independent of the client-side runtime fetching described above. If biofilm is unreachable during a build, this fails soft (`failOnError: false`, try/catch with a warning) rather than failing the build.
 
 Browsers must not fetch from `tools.nbinfo.eu` directly: on the server's LAN it resolves to a private IP (split-horizon DNS), and Chrome's Local Network Access check then blocks the request from the public site ("Kunne ikke hente programmet"; a cached programme can mask it). So prod depends on the `local.svanekebio.dk` vhost. The maillist sign-up (`useMaillist.ts`) likewise uses `https://local.svanekebio.dk/email`, where `nginx/biofront-email-proxy.conf` exposes only the two open sign-up endpoints.
 
@@ -45,6 +45,10 @@ Each `/filmakt` row is a single screening (one `arr_nr` = one date/time). Multip
 `ainfo_nr` is sometimes missing from the source data for a given film (seen for e.g. "Dobbeltspil"). `sameFilm()`/`groupFilmakt()` handle this with a fallback: rows sharing an `ainfo_nr` are always grouped by that; rows where **both** sides lack `ainfo_nr` are grouped by normalized (trimmed, lowercased) title instead; a row with an `ainfo_nr` is never merged into a title-only group. Untitled rows with no `ainfo_nr` each stay standalone. This same logic (`sameFilm`) is reused on the arrangement page (`arr/[id].vue`) to find and list all sibling showtimes of the film currently being viewed.
 
 If touching this: grouping relies on biofilm's `/filmakt` exposing `ainfo_nr`; without it, grouping falls back to title-matching only.
+
+### Past films (`/tidligere`)
+
+`/filmakt` has only upcoming screenings, so the menu item "Tidligere/gamle film-visninger" uses `GET /films` (all screenings; `loadAllFilms`). `pastFilmGroups()` keeps the films with no screenings to come, sorted by their last screening, latest first, at most `ANTAL_GAMLE_FILM` films (`.env` at build time, default 8 in `nuxt.config.ts`). `/films` lacks the filmakt view's cleanups and TMDB data: `filmToFilmakt()` repeats the cleanups (keep it in step with `app/db.py` in biofilm), and the film page, which falls back to `/films` for an `arr_nr` not in `/filmakt`, gets TMDB data from `GET /tmdb/{ainfo_nr}`.
 
 ### Foromtale (the cinema's own review)
 
@@ -77,6 +81,7 @@ app/
     useInstallApp.ts            # menu item "Hent Svaneke Bio som app": beforeinstallprompt, else InstallAppHelp
   pages/
     index.vue                 # homepage: film grid (PrimeVue DataView)
+    tidligere.vue             # past films, latest first
     arr/[id].vue                # single film/screening page (id = arr_nr)
     pages/[slug].vue              # info page, slug = fname without .html
   plugins/sw.client.ts        # registers /sw.js, update check on resume, reload on new worker

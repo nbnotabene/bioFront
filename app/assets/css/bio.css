@@ -218,6 +218,12 @@ div#biologo img {
 	padding: 0 !important;
 }
 
+.page-heading {
+	margin: 0.5em 0;
+	font-size: 1.75rem;
+	text-align: center;
+}
+
 .film-grid {
 	list-style: none;
 	margin: 1em 2em;

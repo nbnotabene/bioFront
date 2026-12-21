@@ -73,7 +73,9 @@ export default defineNuxtConfig({
 				apiBase: 'https://local.svanekebio.dk/blogs'
 			},
 			// Tooltip on the link "Læs foromtalen", from .env at build time (statichost has no .env: the default)
-			foromtale: process.env.FOROMTALE || 'Læs foromtalen af Mette Marie Hasle'
+			foromtale: process.env.FOROMTALE || 'Læs foromtalen af Mette Marie Hasle',
+			// Max number of films on /tidligere, from .env at build time like foromtale
+			antalGamleFilm: Number(process.env.ANTAL_GAMLE_FILM) || 8
 		}
 	},
 	vite: {
@@ -137,7 +139,7 @@ export default defineNuxtConfig({
 			nitroConfig.prerender ||= {}
 			nitroConfig.prerender.routes ||= []
 			// Maillist sign-up pages (other lists' /tilmeld/{id} work through the SPA fallback)
-			nitroConfig.prerender.routes.push('/nyhedsbrev', '/tilmeld/1')
+			nitroConfig.prerender.routes.push('/nyhedsbrev', '/tilmeld/1', '/tidligere')
 
 			try {
 				const pagesResponse = await fetch(`${apiBase}/pages`, { signal: AbortSignal.timeout(5000) })
@@ -151,14 +153,15 @@ export default defineNuxtConfig({
 			}
 
 			try {
-				const filmaktResponse = await fetch(`${apiBase}/filmakt`, { signal: AbortSignal.timeout(5000) })
-				if (filmaktResponse.ok) {
-					const filmakt = await filmaktResponse.json() as { arr_nr: number }[]
-					const filmRoutes = filmakt.map(f => `/arr/${f.arr_nr}`)
+				// /films, not /filmakt: past screenings have pages too (linked from /tidligere)
+				const filmsResponse = await fetch(`${apiBase}/films`, { signal: AbortSignal.timeout(5000) })
+				if (filmsResponse.ok) {
+					const films = await filmsResponse.json() as { arr_nr: number }[]
+					const filmRoutes = films.map(f => `/arr/${f.arr_nr}`)
 					nitroConfig.prerender.routes.push(...filmRoutes)
 				}
 			} catch (error) {
-				console.warn('Could not prefetch filmakt routes from biofilm during startup:', error)
+				console.warn('Could not prefetch film routes from biofilm during startup:', error)
 			}
 		}
 	}

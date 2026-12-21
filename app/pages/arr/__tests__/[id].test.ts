@@ -77,6 +77,23 @@ describe('arr/[id] page', () => {
     expect(wrapper.findAll('.arr-date')).toHaveLength(2)
   })
 
+  it('shows a past film from /films, with all its showtimes and its TMDB data', async () => {
+    const past = { ...mockFilm, arr_nr: 5, ainfo_nr: 'A1', description: '' }
+    const loadTmdb = vi.fn().mockResolvedValue(JSON.stringify({ overview: 'TMDB overview', casted: [{ name: 'An Actor' }] }))
+    ;(globalThis as any).useRoute = vi.fn(() => ({ params: { id: '5' } }))
+    ;(globalThis as any).useBiofilm = vi.fn(() => ({
+      loadFilmakt: vi.fn().mockResolvedValue([mockFilm]),
+      loadAllFilms: vi.fn().mockResolvedValue([past, { ...past, arr_nr: 6 }, mockFilm]),
+      loadTmdb,
+    }))
+    const wrapper = mount(ArrPage)
+    await flushPromises()
+    expect(wrapper.findAll('.arr-date')).toHaveLength(2)
+    expect(loadTmdb).toHaveBeenCalledWith('A1')
+    expect(wrapper.text()).toContain('TMDB overview')
+    expect(wrapper.text()).toContain('An Actor')
+  })
+
   it('shows not-found message when fetch fails', async () => {
     ;(globalThis as any).useBiofilm = vi.fn(() => ({
       loadFilmakt: vi.fn().mockRejectedValue(new Error('timeout')),

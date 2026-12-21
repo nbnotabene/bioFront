@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { groupFilmakt } from '../useFilmGroups'
+import { groupFilmakt, pastFilmGroups } from '../useFilmGroups'
 import type { Filmakt } from '../useBiofilm'
 
 function film (overrides: Partial<Filmakt>): Filmakt {
@@ -93,5 +93,25 @@ describe('groupFilmakt', () => {
     ]
     const groups = groupFilmakt(films)
     expect(groups.map(g => g.title)).toEqual(['Earlier', 'Later'])
+  })
+})
+
+describe('pastFilmGroups', () => {
+  const row = (arr_nr: number, ainfo_nr: string, start: string) => ({ arr_nr, ainfo_nr, title: ainfo_nr, start }) as any
+  const now = new Date('2026-12-21T12:00:00')
+  const films = [
+    row(1, 'long-run', '2026-11-01T16:00:00'),
+    row(2, 'short-run', '2026-11-20T16:00:00'),
+    row(3, 'long-run', '2026-12-10T16:00:00'),
+    row(4, 'still-showing', '2026-12-20T16:00:00'),
+    row(5, 'still-showing', '2026-12-27T16:00:00'),
+  ]
+
+  it('sorts by last screening, latest first, without films that have screenings to come', () => {
+    expect(pastFilmGroups(films, 8, now).map(g => g.ainfo_nr)).toEqual(['long-run', 'short-run'])
+  })
+
+  it('returns at most max films', () => {
+    expect(pastFilmGroups(films, 1, now)).toHaveLength(1)
   })
 })
